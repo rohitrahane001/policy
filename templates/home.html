@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="welcome">
+  <h2>Welcome to ClaimGuard Insurance</h2>
+  <p>Buy health, motor, life, home and travel insurance online, upload your documents and file claims
+     from home. Every claim is checked by our <b>AI fraud detection system</b> and a qualified
+     <b>Claims Adjuster</b>, so genuine claims are settled faster.</p>
+  {% if role == 'customer' %}
+    <a href="{% url 'customer_dashboard' %}" class="btn btn-primary">Go to My Account</a>
+    <a href="{% url 'plans' %}" class="btn">Buy a New Policy</a>
+  {% elif role == 'adjuster' %}
+    <a href="{% url 'adjuster_dashboard' %}" class="btn btn-primary">Go to Adjuster Desk</a>
+  {% else %}
+    <a href="{% url 'register' %}" class="btn btn-primary">Open an Account</a>
+    <a href="{% url 'customer_login' %}" class="btn">Customer Login</a>
+    <a href="{% url 'adjuster_login' %}" class="btn">Claims Adjuster Login</a>
+  {% endif %}
+</div>
+
+<div class="two-col" style="margin-bottom:18px">
+  <div class="box">
+    <div class="box-title">For Customers</div>
+    <div class="box-body">
+      <ol style="margin:0;padding-left:18px">
+        <li>Register and create your account</li>
+        <li>Choose an insurance plan</li>
+        <li>Fill the proposal form &amp; upload KYC documents</li>
+        <li>Get your policy after underwriting approval</li>
+        <li>File a claim online with reason &amp; documents</li>
+        <li>Track your claim status any time</li>
+      </ol>
+    </div>
+  </div>
+  <div class="box">
+    <div class="box-title">For Claims Adjusters</div>
+    <div class="box-body">
+      <ol style="margin:0;padding-left:18px">
+        <li>Review new policy applications &amp; documents</li>
+        <li>Approve or reject with remarks</li>
+        <li>Open submitted claims in the Claims Register</li>
+        <li>Run the AI fraud check with one click</li>
+        <li>See risk score, red flags &amp; suggested payout</li>
+        <li>Approve settlement or reject the claim</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<h3 id="plans">Our Insurance Plans</h3>
+<table class="grid">
+  <tr><th>Plan Name</th><th>Type</th><th class="num">Premium</th><th class="num">Sum Insured</th><th>Term</th><th></th></tr>
+  {% for p in plans %}
+  <tr>
+    <td><b>{{ p.name }}</b><br><span class="muted small">{{ p.tagline }}</span></td>
+    <td>{{ p.get_category_display }}</td>
+    <td class="num">{{ p.premium|inr }}</td>
+    <td class="num">{{ p.sum_insured|inr }}</td>
+    <td>{{ p.duration_months }} months</td>
+    <td>{% if role == 'customer' %}<a class="btn btn-small" href="{% url 'plan_apply' p.id %}">Apply</a>
+        {% elif not role %}<a class="btn btn-small" href="{% url 'customer_login' %}">Apply</a>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="empty">No plans available.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

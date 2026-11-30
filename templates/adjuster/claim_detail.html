@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Claim {{ claim.claim_number }}{% endblock %}
+{% block content %}
+<h2 class="page-title">Claim Assessment &mdash; {{ claim.claim_number }}</h2>
+<p class="page-sub">Filed {{ claim.created_at|date:"d M Y, h:i A" }} by {{ claim.policy.full_name }} &middot;
+  <span class="badge st-{{ claim.status }}">{{ claim.get_status_display }}</span></p>
+
+<div class="two-col" style="margin-bottom:18px">
+  <div class="box">
+    <div class="box-title">Claim Particulars</div>
+    <table class="info">
+      <tr><th>Reason for Claim</th><td><b>{{ claim.reason }}</b></td></tr>
+      <tr><th>Date of Incident</th><td>{{ claim.incident_date|date:"d M Y" }}</td></tr>
+      <tr><th>Place of Incident</th><td>{{ claim.incident_place }}</td></tr>
+      <tr><th>Amount Claimed</th><td><b>{{ claim.claim_amount|inr }}</b></td></tr>
+      {% for label, value in claim.details_display %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="box">
+    <div class="box-title">Policy Particulars</div>
+    <table class="info">
+      <tr><th>Policy No.</th><td><a href="{% url 'adjuster_application_detail' claim.policy.id %}">{{ claim.policy.policy_number }}</a></td></tr>
+      <tr><th>Plan</th><td>{{ claim.policy.plan.name }}</td></tr>
+      <tr><th>Sum Insured</th><td>{{ claim.policy.plan.sum_insured|inr }}</td></tr>
+      <tr><th>Policy Period</th><td>{{ claim.policy.start_date|date:"d-m-Y" }} to {{ claim.policy.end_date|date:"d-m-Y" }}</td></tr>
+      <tr><th>Policy Holder</th><td>{{ claim.policy.full_name }}</td></tr>
+      <tr><th>Mobile / Email</th><td>{{ claim.policy.phone }} / {{ claim.customer.email }}</td></tr>
+      <tr><th>Nominee</th><td>{{ claim.policy.nominee_name }} ({{ claim.policy.nominee_relation }})</td></tr>
+      {% for label, value in claim.policy.details_display %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-title">Customer's Statement</div>
+  <div class="box-body"><div class="desc-box">{{ claim.description }}</div></div>
+</div>
+
+<div class="box">
+  <div class="box-title">Documents Submitted <small>{{ claim.documents.count }} file(s)</small></div>
+  {% include "partials/doc_table.html" with documents=claim.documents.all %}
+</div>
+
+<div class="box">
+  <div class="box-title">Customer's Claim History</div>
+  <table class="grid">
+    <tr><th>Claim No.</th><th>Filed On</th><th>Plan</th><th>Reason</th><th class="num">Amount</th><th>Status</th></tr>
+    {% for h in history %}
+    <tr><td><a href="{% url 'adjuster_claim_detail' h.id %}">{{ h.claim_number }}</a></td><td>{{ h.created_at|date:"d-m-Y" }}</td>
+      <td>{{ h.policy.plan.name }}</td><td>{{ h.reason }}</td><td class="num">{{ h.claim_amount|inr }}</td>
+      <td><span class="badge st-{{ h.status }}">{{ h.get_status_display }}</span></td></tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty">No previous claims. This is the customer's first claim.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<!-- ================= AI FRAUD CHECK ================= -->
+<div class="box blue" id="ai">
+  <div class="box-title">AI Fraud Detection Report
+    <small>{% if report %}Checked {{ claim.ai_checked_at|date:"d M Y, h:i A" }} &middot; {{ report.source }}{% if report.model %} ({{ report.model }}){% endif %}{% endif %}</small>
+  </div>
+  <div class="box-body">
+    {% if report %}
+      {% if report.error %}<div class="notice-line">{{ report.error }}</div>{% endif %}
+      {% with cls=report.risk_score|risk_class %}
+      <div class="ai-head">
+        <div class="score-circle {{ cls }}"><b>{{ report.risk_score }}</b><span>Risk Score</span></div>
+        <div class="ai-meta">
+          <p>Fraud Risk Level: <span class="badge risk-{{ cls }}">{{ report.risk_level }}</span></p>
+          <div class="meter"><div class="{{ cls }}" style="width: {{ report.risk_score }}%"></div></div>
+          <p>AI Recommendation: <b class="chk-{% if report.recommendation == 'Approve' %}pass{% elif report.recommendation == 'Reject' %}fail{% else %}warn{% endif %}">{{ report.recommendation }}</b></p>
+          <p>Suggested Payout: <b>{{ report.suggested_payout|inr }}</b> <span class="muted small">of {{ claim.claim_amount|inr }} claimed</span></p>
+          <p class="small muted">Rule engine score: {{ report.rule_score }}/100</p>
+        </div>
+      </div>
+      {% endwith %}
+
+      <div class="ai-summary">{{ report.summary }}</div>
+
+      <div class="ai-lists">
+        <div class="flags">
+          <h4>Red Flags</h4>
+          <ul>{% for f in report.red_flags %}<li>{{ f }}</li>{% empty %}<li class="muted">None found</li>{% endfor %}</ul>
+        </div>
+        <div class="good">
+          <h4>Positive Points</h4>
+          <ul>{% for f in report.positive_points %}<li>{{ f }}</li>{% empty %}<li class="muted">-</li>{% endfor %}</ul>
+        </div>
+        {% if report.document_observations %}
+        <div>
+          <h4>Document Observations</h4>
+          <ul>{% for f in report.document_observations %}<li>{{ f }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        {% if report.questions_for_customer %}
+        <div>
+          <h4>Questions to Ask the Customer</h4>
+          <ul>{% for f in report.questions_for_customer %}<li>{{ f }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+
+      <h4 style="margin:0 0 6px">Automatic Rule Checks</h4>
+      <table class="grid">
+        <tr><th>#</th><th>Check</th><th>Result</th><th>Detail</th></tr>
+        {% for c in report.rule_checks %}
+        <tr><td>{{ forloop.counter }}</td><td>{{ c.check }}</td>
+          <td class="chk-{{ c.status }}">{% if c.status == 'pass' %}PASS{% elif c.status == 'warn' %}WARNING{% else %}FAIL{% endif %}</td>
+          <td>{{ c.detail }}</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="mt0">This claim has not been screened yet. The AI will examine the claim details, policy period,
+        claim amount, customer history and uploaded documents, then give a fraud risk score with reasons.</p>
+    {% endif %}
+
+    <form method="post" id="ai-form" style="margin-top:12px">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ai_check">
+      <button type="submit" class="btn btn-primary">{% if report %}Re-run AI Fraud Check{% else %}Run AI Fraud Check{% endif %}</button>
+      <span class="ai-loading" id="ai-loading">Please wait, AI is analysing the claim and documents...</span>
+    </form>
+  </div>
+</div>
+
+<!-- ================= DECISION ================= -->
+{% if not claim.is_closed %}
+<div class="box">
+  <div class="box-title">Adjuster Decision</div>
+  <div class="box-body">
+    {% if not report %}<div class="notice-line">Tip: run the AI fraud check before taking a decision.</div>{% endif %}
+    <p class="mt0">Review the documents and the AI report, then take your decision.</p>
+    <div class="form-actions" style="border:0;padding:0;margin:0">
+      <button type="button" class="btn btn-green" data-modal-open="modal-approve">Approve Claim</button>
+      <button type="button" class="btn btn-red" data-modal-open="modal-reject">Reject Claim</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approve modal -->
+<div class="modal-overlay" id="modal-approve">
+  <form method="post" class="modal">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="approve">
+    <div class="modal-head green"><span>Approve Claim &mdash; {{ claim.claim_number }}</span>
+      <button type="button" class="modal-close" data-modal-close title="Close">&times;</button></div>
+    <div class="modal-body">
+      {% if report and report.risk_score >= 65 %}
+        <div class="notice-line" style="color:#8c2e25;background:#fbeeec;border-color:#e1b6b0">
+          <b>Warning:</b> AI marked this claim as <b>HIGH RISK</b> (score {{ report.risk_score }}). Approve only after proper investigation.</div>
+      {% elif not report %}
+        <div class="notice-line">AI fraud check has not been run on this claim yet.</div>
+      {% endif %}
+      <table class="info">
+        <tr><th>Claimant</th><td><b>{{ claim.policy.full_name }}</b></td></tr>
+        <tr><th>Policy / Plan</th><td>{{ claim.policy.policy_number }} &middot; {{ claim.policy.plan.name }}</td></tr>
+        <tr><th>Reason</th><td>{{ claim.reason }} ({{ claim.incident_date|date:"d-m-Y" }})</td></tr>
+        <tr><th>Amount Claimed</th><td>{{ claim.claim_amount|inr }} <span class="muted small">of {{ claim.policy.plan.sum_insured|inr }} sum insured</span></td></tr>
+        <tr><th>Documents</th><td>{{ claim.documents.count }} file(s)</td></tr>
+        <tr><th>AI Assessment</th><td>{% if report %}<span class="badge risk-{{ report.risk_score|risk_class }}">{{ report.risk_score }} - {{ report.risk_level }}</span>
+          &middot; Recommends <b>{{ report.recommendation }}</b> &middot; Suggested {{ report.suggested_payout|inr }}{% else %}<span class="muted">Not checked</span>{% endif %}</td></tr>
+      </table>
+
+      <div class="form-row" style="margin-top:12px">
+        <label for="approved_amount">Amount to be Settled (Rs.) <span class="req">*</span></label>
+        <div class="field"><input type="number" step="0.01" min="1" max="{{ claim.policy.plan.sum_insured }}" name="approved_amount" id="approved_amount" required
+          value="{% if report and report.suggested_payout %}{{ report.suggested_payout|floatformat:2 }}{% else %}{{ claim.claim_amount }}{% endif %}"></div>
+      </div>
+      <div class="form-row">
+        <label for="approve_remarks">Remarks</label>
+        <div class="field"><textarea name="remarks" id="approve_remarks" rows="2" placeholder="Visible to the customer (optional)"></textarea></div>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">Settlement Checklist <span class="tick-count"></span></div>
+        <label><input type="checkbox"> I have opened and verified all claim documents</label>
+        <label><input type="checkbox"> I have reviewed the AI fraud report and red flags</label>
+        <label><input type="checkbox"> The incident is covered under this policy</label>
+        <label><input type="checkbox"> The settlement amount is correct as per bills / estimate</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted">Tick all boxes to enable approval</span>
+      <button type="button" class="btn" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn-green" data-needs-ticks disabled>Approve &amp; Settle Claim</button>
+    </div>
+  </form>
+</div>
+
+<!-- Reject modal -->
+<div class="modal-overlay" id="modal-reject">
+  <form method="post" class="modal">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="reject">
+    <div class="modal-head red"><span>Reject Claim &mdash; {{ claim.claim_number }}</span>
+      <button type="button" class="modal-close" data-modal-close title="Close">&times;</button></div>
+    <div class="modal-body">
+      <table class="info">
+        <tr><th>Claimant</th><td><b>{{ claim.policy.full_name }}</b></td></tr>
+        <tr><th>Reason / Amount</th><td>{{ claim.reason }} &middot; {{ claim.claim_amount|inr }}</td></tr>
+        <tr><th>AI Assessment</th><td>{% if report %}<span class="badge risk-{{ report.risk_score|risk_class }}">{{ report.risk_score }} - {{ report.risk_level }}</span>
+          &middot; Recommends <b>{{ report.recommendation }}</b>{% else %}<span class="muted">Not checked</span>{% endif %}</td></tr>
+      </table>
+      {% if report and report.red_flags %}
+      <div class="small" style="margin-top:10px"><b class="chk-fail">Red flags found:</b>
+        <ul style="margin:4px 0 0;padding-left:18px">{% for f in report.red_flags|slice:":4" %}<li>{{ f }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <div class="form-row" style="margin-top:12px">
+        <label for="reject_preset">Common Reason</label>
+        <div class="field"><select id="reject_preset" data-fill="reject_remarks">
+          <option value="">-- Select to fill remarks --</option>
+          <option>The incident is not covered under the terms of your policy.</option>
+          <option>Claim details do not match the policy records.</option>
+          <option>Mandatory documents are missing or not valid.</option>
+          <option>Submitted documents appear to be tampered / not genuine.</option>
+          <option>The incident occurred outside the policy period.</option>
+          <option>Claim found to be fraudulent after investigation.</option>
+        </select></div>
+      </div>
+      <div class="form-row">
+        <label for="reject_remarks">Reason for Rejection <span class="req">*</span></label>
+        <div class="field"><textarea name="remarks" id="reject_remarks" rows="3" required placeholder="The customer will see this reason"></textarea></div>
+      </div>
+      <div class="checklist">
+        <div class="checklist-title">Confirmation <span class="tick-count"></span></div>
+        <label><input type="checkbox"> I have reviewed the claim, documents and AI report before rejecting</label>
+        <label><input type="checkbox"> The reason above is clear and will be shown to the customer</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted">Tick all boxes to enable rejection</span>
+      <button type="button" class="btn" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn-red" data-needs-ticks disabled>Reject Claim</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="box">
+  <div class="box-title">Final Decision</div>
+  <table class="info">
+    <tr><th>Decision</th><td><span class="badge st-{{ claim.status }}">{{ claim.get_status_display }}</span></td></tr>
+    {% if claim.approved_amount %}<tr><th>Amount Settled</th><td><b>{{ claim.approved_amount|inr }}</b></td></tr>{% endif %}
+    <tr><th>Remarks</th><td>{{ claim.adjuster_remarks|default:"-" }}</td></tr>
+    <tr><th>Decided By</th><td>{{ claim.reviewed_by.get_full_name|default:claim.reviewed_by.username }} on {{ claim.reviewed_at|date:"d M Y, h:i A" }}</td></tr>
+  </table>
+</div>
+{% endif %}
+<p><a href="{% url 'adjuster_claims' %}">&laquo; Back to Claims Register</a></p>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Claims Adjuster Login{% endblock %}
+{% block content %}
+<h2 class="page-title">Claims Adjuster Login</h2>
+<p class="page-sub">Restricted area &mdash; for authorised underwriting &amp; claims staff only.</p>
+
+<div class="login-wrap">
+  <div class="box blue login-box">
+    <div class="box-title">Staff Sign In</div>
+    <div class="box-body">
+      <form method="post">
+        {% csrf_token %}
+        {% for e in form.non_field_errors %}<div class="error-list" style="padding-left:12px">{{ e }}</div>{% endfor %}
+        <div class="form-row"><label for="id_username">Staff ID</label><div class="field">{{ form.username }}</div></div>
+        <div class="form-row"><label for="id_password">Password</label><div class="field">{{ form.password }}</div></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Login to Adjuster Desk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="login-side">
+    <div class="box">
+      <div class="box-title">Adjuster Desk</div>
+      <div class="box-body">
+        <ul class="mt0">
+          <li>Underwrite new policy applications</li>
+          <li>Verify customer KYC documents</li>
+          <li>AI assisted claim fraud detection</li>
+          <li>Approve / reject claim settlements</li>
+        </ul>
+        <p class="small muted">All activity on this desk is logged. Unauthorised access is prohibited.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ app }}{% endblock %}
+{% block content %}
+<h2 class="page-title">{% if app.status == 'approved' %}Policy {{ app.policy_number }}{% else %}Application {{ app.ref_no }}{% endif %}</h2>
+<p class="page-sub">{{ app.plan.name }} &middot; Applied on {{ app.applied_at|date:"d M Y, h:i A" }} &middot;
+  <span class="badge st-{{ app.status }}">{{ app.get_status_display }}</span></p>
+
+{% if app.status == 'approved' %}
+<div class="certificate">
+  <h3>CERTIFICATE OF INSURANCE</h3>
+  <div class="cert-sub">ClaimGuard Insurance Co. Ltd. &middot; {{ app.plan.get_category_display }}</div>
+  <table class="info">
+    <tr><th>Policy Number</th><td><b>{{ app.policy_number }}</b></td></tr>
+    <tr><th>Policy Holder</th><td>{{ app.full_name }}</td></tr>
+    <tr><th>Plan</th><td>{{ app.plan.name }}</td></tr>
+    <tr><th>Sum Insured</th><td>{{ app.plan.sum_insured|inr }}</td></tr>
+    <tr><th>Premium Paid</th><td>{{ app.plan.premium|inr }}</td></tr>
+    <tr><th>Period of Insurance</th><td>{{ app.start_date|date:"d M Y" }} to {{ app.end_date|date:"d M Y" }}</td></tr>
+    <tr><th>Nominee</th><td>{{ app.nominee_name }} ({{ app.nominee_relation }})</td></tr>
+  </table>
+  <div class="seal">{% if app.is_active %}IN FORCE{% else %}EXPIRED{% endif %}</div>
+</div>
+<p class="no-print">
+  <button type="button" class="btn" data-print>Print Certificate</button>
+  {% if app.is_active %}<a href="{% url 'claim_new' app.id %}" class="btn btn-primary">File a Claim on this Policy</a>{% endif %}
+</p>
+{% elif app.status == 'rejected' %}
+<ul class="messages"><li class="error"><b>Application Rejected.</b> Reason: {{ app.remarks|default:"Not specified" }}</li></ul>
+{% else %}
+<ul class="messages"><li class="info">Your application is under review by our underwriting team. You will be able to file claims once the policy is issued.</li></ul>
+{% endif %}
+
+<div class="two-col" style="margin-bottom:18px">
+  <div class="box">
+    <div class="box-title">Proposer Details</div>
+    <table class="info">
+      <tr><th>Full Name</th><td>{{ app.full_name }}</td></tr>
+      <tr><th>Date of Birth</th><td>{{ app.dob|date:"d-m-Y" }}</td></tr>
+      <tr><th>Gender</th><td>{{ app.gender }}</td></tr>
+      <tr><th>Mobile</th><td>{{ app.phone }}</td></tr>
+      <tr><th>Occupation</th><td>{{ app.occupation }}</td></tr>
+      <tr><th>Annual Income</th><td>{{ app.annual_income|inr }}</td></tr>
+      <tr><th>Nominee</th><td>{{ app.nominee_name }} ({{ app.nominee_relation }})</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <div class="box-title">{{ app.plan.get_category_display }} Details</div>
+    <table class="info">
+      {% for label, value in app.details_display %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+      {% empty %}<tr><td class="muted">No extra details.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-title">Uploaded Documents</div>
+  {% include "partials/doc_table.html" with documents=app.documents.all %}
+</div>
+
+{% if app.status == 'approved' and app.claims.exists %}
+<div class="box">
+  <div class="box-title">Claims on this Policy</div>
+  <table class="grid">
+    <tr><th>Claim No.</th><th>Reason</th><th class="num">Amount</th><th>Status</th></tr>
+    {% for c in app.claims.all %}
+    <tr><td><a href="{% url 'claim_detail' c.id %}">{{ c.claim_number }}</a></td><td>{{ c.reason }}</td>
+      <td class="num">{{ c.claim_amount|inr }}</td><td><span class="badge st-{{ c.status }}">{{ c.get_status_display }}</span></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+<p class="no-print"><a href="{% url 'customer_dashboard' %}">&laquo; Back to My Account</a></p>
+{% endblock %}

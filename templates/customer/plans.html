@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Buy Insurance{% endblock %}
+{% block content %}
+<h2 class="page-title">Choose an Insurance Plan</h2>
+<p class="page-sub">Select a plan and click <b>Apply Now</b> to fill the proposal form.</p>
+
+<div class="filter-bar">
+  <b>Show:</b>
+  <a href="{% url 'plans' %}" class="{% if not current %}on{% endif %}">All Plans</a>
+  {% for key, label in categories %}
+    <a href="?category={{ key }}" class="{% if current == key %}on{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="plan-list">
+  {% for p in plans %}
+  <div class="plan">
+    <div class="plan-cat">{{ p.category }}</div>
+    <div class="plan-body">
+      <h3>{{ p.name }}</h3>
+      <p class="tagline">{{ p.tagline }}</p>
+      <div class="small">{{ p.description }}</div>
+      <ul>{% for f in p.feature_list %}<li>{{ f }}</li>{% endfor %}</ul>
+      <p class="small muted" style="margin:8px 0 0"><b>Documents needed:</b>
+        {% for d in p.required_documents %}{{ d.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    </div>
+    <div class="plan-price">
+      <span class="muted">Premium</span><b>{{ p.premium|inr }}</b>
+      <span class="muted">Sum Insured</span><b>{{ p.sum_insured|inr }}</b>
+      <span class="muted">Policy Term: {{ p.duration_months }} months</span>
+      <a href="{% url 'plan_apply' p.id %}" class="btn btn-primary">Apply Now</a>
+    </div>
+  </div>
+  {% empty %}
+  <p class="muted">No plans in this category.</p>
+  {% endfor %}
+</div>
+{% endblock %}

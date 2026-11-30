@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My Account{% endblock %}
+{% block content %}
+<h2 class="page-title">My Account</h2>
+<p class="page-sub">Welcome, {{ user.get_full_name|default:user.username }}. Manage your policies and claims from here.</p>
+
+<div class="stats">
+  <div class="stat"><span class="n">{{ policies|length }}</span><span class="l">Policies</span></div>
+  <div class="stat"><span class="n">{{ applications|length }}</span><span class="l">Applications</span></div>
+  <div class="stat"><span class="n">{{ claims|length }}</span><span class="l">Claims Filed</span></div>
+  <div class="stat"><span class="n"><a href="{% url 'plans' %}" style="font-size:14px">Buy New &raquo;</a></span><span class="l">Insurance</span></div>
+</div>
+
+<div class="box" id="policies">
+  <div class="box-title">My Policies <small>File a claim against an active policy</small></div>
+  <table class="grid">
+    <tr><th>Policy No.</th><th>Plan</th><th class="num">Sum Insured</th><th>Valid From</th><th>Valid To</th><th>Status</th><th>Action</th></tr>
+    {% for p in policies %}
+    <tr>
+      <td><a href="{% url 'application_detail' p.id %}">{{ p.policy_number }}</a></td>
+      <td>{{ p.plan.name }}<br><span class="small muted">{{ p.plan.get_category_display }}</span></td>
+      <td class="num">{{ p.plan.sum_insured|inr }}</td>
+      <td>{{ p.start_date|date:"d-m-Y" }}</td>
+      <td>{{ p.end_date|date:"d-m-Y" }}</td>
+      <td>{% if p.is_active %}<span class="badge st-approved">Active</span>{% else %}<span class="badge st-rejected">Expired</span>{% endif %}</td>
+      <td>{% if p.is_active %}<a href="{% url 'claim_new' p.id %}" class="btn btn-small btn-primary">File a Claim</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="empty">You do not have any policy yet. <a href="{% url 'plans' %}">Buy a policy</a>.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="box" id="claims">
+  <div class="box-title">My Claims</div>
+  <table class="grid">
+    <tr><th>Claim No.</th><th>Policy</th><th>Reason</th><th>Incident Date</th><th class="num">Claimed</th><th class="num">Approved</th><th>Status</th></tr>
+    {% for c in claims %}
+    <tr>
+      <td><a href="{% url 'claim_detail' c.id %}">{{ c.claim_number }}</a></td>
+      <td>{{ c.policy.policy_number }}</td>
+      <td>{{ c.reason }}</td>
+      <td>{{ c.incident_date|date:"d-m-Y" }}</td>
+      <td class="num">{{ c.claim_amount|inr }}</td>
+      <td class="num">{% if c.approved_amount %}{{ c.approved_amount|inr }}{% else %}-{% endif %}</td>
+      <td><span class="badge st-{{ c.status }}">{{ c.get_status_display }}</span></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="empty">No claims filed.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="box" id="applications">
+  <div class="box-title">My Applications</div>
+  <table class="grid">
+    <tr><th>Ref. No.</th><th>Plan</th><th>Applied On</th><th class="num">Premium</th><th>Status</th><th>Remarks</th></tr>
+    {% for a in applications %}
+    <tr>
+      <td><a href="{% url 'application_detail' a.id %}">{{ a.ref_no }}</a></td>
+      <td>{{ a.plan.name }}</td>
+      <td>{{ a.applied_at|date:"d-m-Y" }}</td>
+      <td class="num">{{ a.plan.premium|inr }}</td>
+      <td><span class="badge st-{{ a.status }}">{{ a.get_status_display }}</span></td>
+      <td class="small">{{ a.remarks|default:"-"|truncatechars:60 }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty">No applications yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

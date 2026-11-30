@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Claims Register{% endblock %}
+{% block content %}
+<h2 class="page-title">Claims Register</h2>
+<p class="page-sub">Open a claim, run the AI fraud check and give your decision.</p>
+
+<div class="filter-bar">
+  <b>Show:</b>
+  <a href="?status=open" class="{% if status == 'open' %}on{% endif %}">Open</a>
+  <a href="?status=high" class="{% if status == 'high' %}on{% endif %}">High Risk</a>
+  <a href="?status=approved" class="{% if status == 'approved' %}on{% endif %}">Approved</a>
+  <a href="?status=rejected" class="{% if status == 'rejected' %}on{% endif %}">Rejected</a>
+  <a href="?status=all" class="{% if status == 'all' %}on{% endif %}">All</a>
+  <form method="get">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Claim No. / Policy No. / Name">
+    <button class="btn btn-small" type="submit">Search</button>
+  </form>
+</div>
+
+<table class="grid">
+  <tr><th>Claim No.</th><th>Filed On</th><th>Customer</th><th>Policy / Plan</th><th>Reason</th><th class="num">Claimed</th><th>AI Risk</th><th>Status</th><th></th></tr>
+  {% for c in claims %}
+  <tr>
+    <td>{{ c.claim_number }}</td>
+    <td>{{ c.created_at|date:"d-m-Y" }}</td>
+    <td>{{ c.policy.full_name }}</td>
+    <td>{{ c.policy.policy_number }}<br><span class="small muted">{{ c.policy.plan.name }}</span></td>
+    <td>{{ c.reason }}</td>
+    <td class="num">{{ c.claim_amount|inr }}</td>
+    <td>{% if c.ai_risk_score is not None %}<span class="badge risk-{{ c.ai_risk_score|risk_class }}">{{ c.ai_risk_score }} - {{ c.risk_level }}</span>{% else %}<span class="muted small">Not checked</span>{% endif %}</td>
+    <td><span class="badge st-{{ c.status }}">{{ c.get_status_display }}</span></td>
+    <td><a href="{% url 'adjuster_claim_detail' c.id %}" class="btn btn-small {% if not c.is_closed %}btn-primary{% endif %}">Open</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="9" class="empty">No claims found.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

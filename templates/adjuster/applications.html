@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Policy Applications{% endblock %}
+{% block content %}
+<h2 class="page-title">Policy Applications</h2>
+<p class="page-sub">Review proposal forms and KYC documents, then approve or reject.</p>
+
+<div class="filter-bar">
+  <b>Status:</b>
+  <a href="?status=pending" class="{% if status == 'pending' %}on{% endif %}">Pending ({{ counts.pending|default:0 }})</a>
+  <a href="?status=approved" class="{% if status == 'approved' %}on{% endif %}">Approved ({{ counts.approved|default:0 }})</a>
+  <a href="?status=rejected" class="{% if status == 'rejected' %}on{% endif %}">Rejected ({{ counts.rejected|default:0 }})</a>
+  <a href="?status=all" class="{% if status == 'all' %}on{% endif %}">All</a>
+  <form method="get">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Name / Policy No. / Plan">
+    <button class="btn btn-small" type="submit">Search</button>
+  </form>
+</div>
+
+<table class="grid">
+  <tr><th>Ref. No.</th><th>Proposer</th><th>Plan</th><th class="num">Sum Insured</th><th>Applied On</th><th>Status</th><th>Policy No.</th><th></th></tr>
+  {% for a in applications %}
+  <tr>
+    <td>{{ a.ref_no }}</td>
+    <td>{{ a.full_name }}<br><span class="small muted">{{ a.customer.email }}</span></td>
+    <td>{{ a.plan.name }}</td>
+    <td class="num">{{ a.plan.sum_insured|inr }}</td>
+    <td>{{ a.applied_at|date:"d-m-Y" }}</td>
+    <td><span class="badge st-{{ a.status }}">{{ a.get_status_display }}</span></td>
+    <td>{{ a.policy_number|default:"-" }}</td>
+    <td><a href="{% url 'adjuster_application_detail' a.id %}" class="btn btn-small {% if a.status == 'pending' %}btn-primary{% endif %}">{% if a.status == 'pending' %}Review{% else %}View{% endif %}</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="8" class="empty">No applications found.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

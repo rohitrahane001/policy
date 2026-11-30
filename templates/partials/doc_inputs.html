@@ -1,0 +1,14 @@
+<p class="small muted mt0">Allowed formats: {{ allowed }} &middot; Maximum {{ max_mb }} MB per file &middot; You may select more than one file for each document.</p>
+{% for d in docs %}
+<div class="doc-row">
+  <div class="doc-label">{{ forloop.counter }}. {{ d.label }}
+    {% if d.required %}<span class="req">*</span>{% else %}<span class="muted small">(optional)</span>{% endif %}</div>
+  <input type="file" name="doc_{{ forloop.counter0 }}" multiple {% if d.required %}required{% endif %}>
+  <div class="file-info" id="info_doc_{{ forloop.counter0 }}"></div>
+</div>
+{% endfor %}
+<div class="doc-row">
+  <div class="doc-label">{{ docs|length|add:1 }}. Any Other Supporting Document <span class="muted small">(optional)</span></div>
+  <input type="file" name="doc_other" multiple>
+  <div class="file-info" id="info_doc_other"></div>
+</div>

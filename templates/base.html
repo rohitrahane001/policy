@@ -1,0 +1,140 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} - {{ SITE_NAME }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ ASSET_V }}">
+</head>
+<body>
+{% with url=request.resolver_match.url_name %}
+<div id="wrap">
+
+  <div id="topstrip">
+    <span>Claim Processing &amp; Fraud Detection System</span>
+    <span>
+      {% if user.is_authenticated %}
+        Logged in as <b>{{ user.get_full_name|default:user.username }}</b>
+        ({% if role == 'adjuster' %}Claims Adjuster{% else %}Customer{% endif %})
+        <span class="sep">|</span><a href="{% url 'logout' %}">Logout</a>
+      {% else %}
+        <a href="{% url 'customer_login' %}">Customer Login</a><span class="sep">|</span>
+        <a href="{% url 'register' %}">New Registration</a><span class="sep">|</span>
+        <a href="{% url 'adjuster_login' %}">Adjuster Login</a>
+      {% endif %}
+    </span>
+  </div>
+
+  <div id="header">
+    <div class="emblem">CG</div>
+    <div class="brand">
+      <h1><a href="{% url 'home' %}">ClaimGuard Insurance</a></h1>
+      <p>Honest claims, settled quickly &mdash; protected by AI fraud detection</p>
+    </div>
+    <div class="helpline">Customer Helpline<b>1800-200-4455</b>Mon - Sat, 9 AM to 7 PM</div>
+  </div>
+
+  <div id="nav">
+    <ul>
+      <li><a href="{% url 'home' %}" class="{% if url == 'home' %}on{% endif %}">Home</a></li>
+      {% if role == 'customer' %}
+        <li><a href="{% url 'customer_dashboard' %}" class="{% if url == 'customer_dashboard' %}on{% endif %}">My Account</a></li>
+        <li><a href="{% url 'plans' %}" class="{% if url == 'plans' or url == 'plan_apply' %}on{% endif %}">Buy Insurance</a></li>
+        <li><a href="{% url 'customer_dashboard' %}#policies">Claims</a></li>
+      {% elif role == 'adjuster' %}
+        <li><a href="{% url 'adjuster_dashboard' %}" class="{% if url == 'adjuster_dashboard' %}on{% endif %}">Adjuster Desk</a></li>
+        <li><a href="{% url 'adjuster_applications' %}" class="{% if 'application' in url %}on{% endif %}">Policy Applications</a></li>
+        <li><a href="{% url 'adjuster_claims' %}" class="{% if 'claim' in url %}on{% endif %}">Claims Register</a></li>
+      {% else %}
+        <li><a href="{% url 'home' %}#plans">Our Plans</a></li>
+        <li><a href="{% url 'register' %}" class="{% if url == 'register' %}on{% endif %}">Open an Account</a></li>
+      {% endif %}
+      {% if user.is_authenticated %}
+        <li class="right"><a href="{% url 'logout' %}">Logout</a></li>
+      {% else %}
+        <li class="right"><a href="{% url 'customer_login' %}" class="{% if url == 'customer_login' %}on{% endif %}">Customer Login</a></li>
+        <li><a href="{% url 'adjuster_login' %}" class="{% if url == 'adjuster_login' %}on{% endif %}">Staff Login</a></li>
+      {% endif %}
+    </ul>
+  </div>
+
+  <div id="main">
+    <div id="sidebar">
+      {% if role == 'customer' %}
+        <div class="side-box">
+          <h4>My Account</h4>
+          <div class="user-card"><b>{{ user.get_full_name|default:user.username }}</b><br>
+            <span class="muted small">Customer ID: CUST-{{ user.id|stringformat:"05d" }}</span></div>
+        </div>
+        <div class="side-box">
+          <h4>Customer Services</h4>
+          <ul>
+            <li><a href="{% url 'customer_dashboard' %}" class="{% if url == 'customer_dashboard' %}on{% endif %}">Dashboard</a></li>
+            <li><a href="{% url 'plans' %}" class="{% if url == 'plans' %}on{% endif %}">Buy a New Policy</a></li>
+            <li><a href="{% url 'customer_dashboard' %}#policies">My Policies</a></li>
+            <li><a href="{% url 'customer_dashboard' %}#applications">Application Status</a></li>
+            <li><a href="{% url 'customer_dashboard' %}#claims">Track My Claims</a></li>
+            <li><a href="{% url 'logout' %}">Logout</a></li>
+          </ul>
+        </div>
+      {% elif role == 'adjuster' %}
+        <div class="side-box">
+          <h4>Staff Member</h4>
+          <div class="user-card"><b>{{ user.get_full_name|default:user.username }}</b><br>
+            <span class="muted small">Claims Adjuster{% if user.profile.employee_id %} &middot; {{ user.profile.employee_id }}{% endif %}</span></div>
+        </div>
+        <div class="side-box">
+          <h4>Adjuster Desk</h4>
+          <ul>
+            <li><a href="{% url 'adjuster_dashboard' %}" class="{% if url == 'adjuster_dashboard' %}on{% endif %}">Overview</a></li>
+            <li><a href="{% url 'adjuster_applications' %}?status=pending">Pending Applications</a></li>
+            <li><a href="{% url 'adjuster_applications' %}?status=all">All Applications</a></li>
+            <li><a href="{% url 'adjuster_claims' %}?status=open">Open Claims</a></li>
+            <li><a href="{% url 'adjuster_claims' %}?status=high">High Risk Claims</a></li>
+            <li><a href="{% url 'adjuster_claims' %}?status=all">All Claims</a></li>
+            <li><a href="{% url 'admin:index' %}">Administration</a></li>
+          </ul>
+        </div>
+      {% else %}
+        <div class="side-box">
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a href="{% url 'customer_login' %}">Customer Login</a></li>
+            <li><a href="{% url 'register' %}">New Customer Registration</a></li>
+            <li><a href="{% url 'home' %}#plans">View Insurance Plans</a></li>
+            <li><a href="{% url 'adjuster_login' %}">Claims Adjuster Login</a></li>
+          </ul>
+        </div>
+      {% endif %}
+      <div class="side-box">
+        <h4>Notice Board</h4>
+        <div class="note">
+          <p><b>Fraud Alert:</b> Every claim is screened by our AI fraud detection system before settlement.</p>
+          <p>Never share your OTP or policy password with anyone, including our staff.</p>
+          <p>Claims must be intimated within <b>30 days</b> of the incident.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="content">
+      {% if messages %}
+        <ul class="messages">
+          {% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  <div id="footer">
+    &copy; {% now "Y" %} ClaimGuard Insurance Co. Ltd. (College Project) &nbsp;|&nbsp;
+    <a href="{% url 'home' %}">Home</a> &nbsp;|&nbsp;
+    <a href="{% url 'customer_login' %}">Customers</a> &nbsp;|&nbsp;
+    <a href="{% url 'adjuster_login' %}">Staff</a><br>
+    Insurance is the subject matter of solicitation. Best viewed in any modern browser.
+  </div>
+</div>
+{% endwith %}
+<script src="{% static 'js/main.js' %}?v={{ ASSET_V }}"></script>
+</body>
+</html>

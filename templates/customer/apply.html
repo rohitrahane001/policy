@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Apply - {{ plan.name }}{% endblock %}
+{% block content %}
+<h2 class="page-title">Proposal Form &mdash; {{ plan.name }}</h2>
+<p class="page-sub">{{ plan.get_category_display }} &middot; Premium {{ plan.premium|inr }} &middot; Sum Insured {{ plan.sum_insured|inr }} &middot; {{ plan.duration_months }} months</p>
+
+{% if errors %}
+<ul class="error-list">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <fieldset>
+    <legend>Step 1 : Proposer Details</legend>
+    {% for field in form %}{% if field.name != 'declaration' %}{% include "partials/field_row.html" %}{% endif %}{% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Step 2 : {{ plan.get_category_display }} Details</legend>
+    {% include "partials/dynamic_fields.html" %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Step 3 : Upload Documents</legend>
+    {% include "partials/doc_inputs.html" %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Step 4 : Declaration</legend>
+    <div class="checkbox-row">{{ form.declaration }} <label for="{{ form.declaration.id_for_label }}">{{ form.declaration.label }}</label></div>
+    {% for e in form.declaration.errors %}<span class="field-error">{{ e }}</span>{% endfor %}
+  </fieldset>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Submit Application</button>
+    <a href="{% url 'plans' %}" class="btn">Cancel</a>
+  </div>
+</form>
+{% endblock %}

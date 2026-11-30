@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}New Customer Registration{% endblock %}
+{% block content %}
+<h2 class="page-title">New Customer Registration</h2>
+<p class="page-sub">Create your account to buy insurance and file claims online. Fields marked <span class="req">*</span> are mandatory.</p>
+
+<form method="post">
+  {% csrf_token %}
+  <fieldset>
+    <legend>Login Details</legend>
+    {% include "partials/field_row.html" with field=form.username %}
+    {% include "partials/field_row.html" with field=form.email %}
+    {% include "partials/field_row.html" with field=form.password1 %}
+    {% include "partials/field_row.html" with field=form.password2 %}
+  </fieldset>
+  <fieldset>
+    <legend>Personal Details</legend>
+    {% include "partials/field_row.html" with field=form.first_name %}
+    {% include "partials/field_row.html" with field=form.last_name %}
+    {% include "partials/field_row.html" with field=form.dob %}
+    {% include "partials/field_row.html" with field=form.phone %}
+    {% include "partials/field_row.html" with field=form.city %}
+    {% include "partials/field_row.html" with field=form.address %}
+  </fieldset>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Create Account</button>
+    <a href="{% url 'customer_login' %}" class="small">Already registered? Login</a>
+  </div>
+</form>
+{% endblock %}

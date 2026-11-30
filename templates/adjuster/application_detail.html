@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Review {{ app.ref_no }}{% endblock %}
+{% block content %}
+<h2 class="page-title">Underwriting Review &mdash; {{ app.ref_no }}</h2>
+<p class="page-sub">{{ app.plan.name }} ({{ app.plan.get_category_display }}) &middot; Applied {{ app.applied_at|date:"d M Y, h:i A" }} &middot;
+  <span class="badge st-{{ app.status }}">{{ app.get_status_display }}</span>
+  {% if app.policy_number %}&middot; Policy No. <b>{{ app.policy_number }}</b>{% endif %}</p>
+
+<div class="two-col" style="margin-bottom:18px">
+  <div class="box">
+    <div class="box-title">Proposer Details</div>
+    <table class="info">
+      <tr><th>Full Name</th><td>{{ app.full_name }}</td></tr>
+      <tr><th>Date of Birth</th><td>{{ app.dob|date:"d-m-Y" }} (Age {{ app.age }})</td></tr>
+      <tr><th>Gender</th><td>{{ app.gender }}</td></tr>
+      <tr><th>Mobile</th><td>{{ app.phone }}</td></tr>
+      <tr><th>Email</th><td>{{ app.customer.email }}</td></tr>
+      <tr><th>Occupation</th><td>{{ app.occupation }}</td></tr>
+      <tr><th>Annual Income</th><td>{{ app.annual_income|inr }}</td></tr>
+      <tr><th>Nominee</th><td>{{ app.nominee_name }} ({{ app.nominee_relation }})</td></tr>
+      <tr><th>Address</th><td>{{ app.customer.profile.address|default:"-" }}, {{ app.customer.profile.city }}</td></tr>
+    </table>
+  </div>
+  <div class="stack" style="margin:0">
+    <div class="box" style="margin:0">
+      <div class="box-title">Plan Details</div>
+      <table class="info">
+        <tr><th>Plan</th><td>{{ app.plan.name }}</td></tr>
+        <tr><th>Premium</th><td>{{ app.plan.premium|inr }}</td></tr>
+        <tr><th>Sum Insured</th><td>{{ app.plan.sum_insured|inr }}</td></tr>
+        <tr><th>Term</th><td>{{ app.plan.duration_months }} months</td></tr>
+      </table>
+    </div>
+    <div class="box" style="margin:0">
+      <div class="box-title">{{ app.plan.get_category_display }} Details</div>
+      <table class="info">
+        {% for label, value in app.details_display %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+        {% empty %}<tr><td class="muted">No extra details.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-title">KYC &amp; Supporting Documents <small>Open each document and verify before approving</small></div>
+  {% include "partials/doc_table.html" with documents=app.documents.all %}
+</div>
+
+{% if other_apps %}
+<div class="box">
+  <div class="box-title">Other Applications by this Customer</div>
+  <table class="grid">
+    <tr><th>Ref. No.</th><th>Plan</th><th>Status</th><th>Policy No.</th></tr>
+    {% for o in other_apps %}
+    <tr><td><a href="{% url 'adjuster_application_detail' o.id %}">{{ o.ref_no }}</a></td><td>{{ o.plan.name }}</td>
+      <td><span class="badge st-{{ o.status }}">{{ o.get_status_display }}</span></td><td>{{ o.policy_number|default:"-" }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if app.status == 'pending' %}
+<div class="box blue">
+  <div class="box-title">Underwriting Decision</div>
+  <div class="box-body">
+    <p class="mt0">Open and verify every KYC document listed above, then take your decision.</p>
+    <div class="form-actions" style="border:0;padding:0;margin:0">
+      <button type="button" class="btn btn-green" data-modal-open="modal-approve">Approve &amp; Issue Policy</button>
+      <button type="button" class="btn btn-red" data-modal-open="modal-reject">Reject Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approve modal -->
+<div class="modal-overlay" id="modal-approve">
+  <form method="post" class="modal">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="approve">
+    <div class="modal-head green"><span>Approve Application &mdash; {{ app.ref_no }}</span>
+      <button type="button" class="modal-close" data-modal-close title="Close">&times;</button></div>
+    <div class="modal-body">
+      <table class="info">
+        <tr><th>Proposer</th><td><b>{{ app.full_name }}</b> (Age {{ app.age }}, {{ app.gender }})</td></tr>
+        <tr><th>Plan</th><td>{{ app.plan.name }}</td></tr>
+        <tr><th>Premium / Sum Insured</th><td>{{ app.plan.premium|inr }} / {{ app.plan.sum_insured|inr }}</td></tr>
+        <tr><th>Policy Term</th><td>{{ app.plan.duration_months }} months</td></tr>
+        <tr><th>Nominee</th><td>{{ app.nominee_name }} ({{ app.nominee_relation }})</td></tr>
+        <tr><th>Documents Uploaded</th><td>{{ app.documents.count }} file(s)</td></tr>
+      </table>
+
+      <div class="form-row" style="margin-top:12px">
+        <label for="start_date">Policy Start Date <span class="req">*</span></label>
+        <div class="field"><input type="date" name="start_date" id="start_date" value="{{ today|date:'Y-m-d' }}" required>
+          <span class="help">End date is calculated automatically.</span></div>
+      </div>
+      <div class="form-row">
+        <label for="approve_remarks">Remarks</label>
+        <div class="field"><textarea name="remarks" id="approve_remarks" rows="2" placeholder="Optional (e.g. KYC verified)"></textarea></div>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">Verification Checklist <span class="tick-count"></span></div>
+        <label><input type="checkbox"> I have opened and verified all KYC documents</label>
+        <label><input type="checkbox"> Name, date of birth and address match the documents</label>
+        <label><input type="checkbox"> {{ app.plan.get_category_display }} details given by the proposer are correct</label>
+        <label><input type="checkbox"> Nominee details are complete</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted">Tick all boxes to enable approval</span>
+      <button type="button" class="btn" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn-green" data-needs-ticks disabled>Approve &amp; Issue Policy</button>
+    </div>
+  </form>
+</div>
+
+<!-- Reject modal -->
+<div class="modal-overlay" id="modal-reject">
+  <form method="post" class="modal">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="reject">
+    <div class="modal-head red"><span>Reject Application &mdash; {{ app.ref_no }}</span>
+      <button type="button" class="modal-close" data-modal-close title="Close">&times;</button></div>
+    <div class="modal-body">
+      <table class="info">
+        <tr><th>Proposer</th><td><b>{{ app.full_name }}</b></td></tr>
+        <tr><th>Plan</th><td>{{ app.plan.name }}</td></tr>
+      </table>
+      <div class="form-row" style="margin-top:12px">
+        <label for="reject_preset">Common Reason</label>
+        <div class="field"><select id="reject_preset" data-fill="reject_remarks">
+          <option value="">-- Select to fill remarks --</option>
+          <option>Uploaded documents are not clear / not readable.</option>
+          <option>Details in the proposal form do not match the documents.</option>
+          <option>One or more mandatory documents are missing.</option>
+          <option>Proposer is not eligible for this plan.</option>
+          <option>Medical history declared is not acceptable for this plan.</option>
+        </select></div>
+      </div>
+      <div class="form-row">
+        <label for="reject_remarks">Reason for Rejection <span class="req">*</span></label>
+        <div class="field"><textarea name="remarks" id="reject_remarks" rows="3" required placeholder="The customer will see this reason"></textarea></div>
+      </div>
+      <div class="checklist">
+        <div class="checklist-title">Confirmation <span class="tick-count"></span></div>
+        <label><input type="checkbox"> I have reviewed the proposal and documents before rejecting</label>
+        <label><input type="checkbox"> The reason above is clear and will be shown to the customer</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted">Tick all boxes to enable rejection</span>
+      <button type="button" class="btn" data-modal-close>Cancel</button>
+      <button type="submit" class="btn btn-red" data-needs-ticks disabled>Reject Application</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="box">
+  <div class="box-title">Decision</div>
+  <table class="info">
+    <tr><th>Decision</th><td><span class="badge st-{{ app.status }}">{{ app.get_status_display }}</span></td></tr>
+    {% if app.status == 'approved' %}<tr><th>Policy Period</th><td>{{ app.start_date|date:"d M Y" }} to {{ app.end_date|date:"d M Y" }}</td></tr>{% endif %}
+    <tr><th>Remarks</th><td>{{ app.remarks|default:"-" }}</td></tr>
+    <tr><th>Reviewed By</th><td>{{ app.reviewed_by.get_full_name|default:app.reviewed_by.username }} on {{ app.reviewed_at|date:"d M Y, h:i A" }}</td></tr>
+  </table>
+</div>
+{% endif %}
+<p><a href="{% url 'adjuster_applications' %}">&laquo; Back to Applications</a></p>
+{% endblock %}

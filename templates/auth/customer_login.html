@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Customer Login{% endblock %}
+{% block content %}
+<h2 class="page-title">Customer Login</h2>
+<p class="page-sub">Login to buy policies, upload documents and file claims.</p>
+
+<div class="login-wrap">
+  <div class="box login-box">
+    <div class="box-title">Sign In</div>
+    <div class="box-body">
+      <form method="post">
+        {% csrf_token %}
+        {% for e in form.non_field_errors %}<div class="error-list" style="padding-left:12px">{{ e }}</div>{% endfor %}
+        <div class="form-row"><label for="id_username">Username</label><div class="field">{{ form.username }}</div></div>
+        <div class="form-row"><label for="id_password">Password</label><div class="field">{{ form.password }}</div></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Login</button>
+          <span class="small">New customer? <a href="{% url 'register' %}">Register here</a></span>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="login-side">
+    <div class="box">
+      <div class="box-title">Why register?</div>
+      <div class="box-body">
+        <ul class="mt0">
+          <li>Buy a policy online in minutes</li>
+          <li>Upload KYC documents from home</li>
+          <li>File and track claims 24 x 7</li>
+          <li>Download your policy certificate</li>
+        </ul>
+        <p class="small muted">Are you a staff member? Use the <a href="{% url 'adjuster_login' %}">Claims Adjuster Login</a>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% for f in fields %}
+<div class="form-row">
+  <label for="d_{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+  <div class="field">
+    {% if f.type == 'select' %}
+      <select name="d_{{ f.name }}" id="d_{{ f.name }}" {% if f.required %}required{% endif %}>
+        <option value="">-- Select --</option>
+        {% for o in f.options %}<option value="{{ o }}" {% if f.value == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select>
+    {% elif f.type == 'textarea' %}
+      <textarea name="d_{{ f.name }}" id="d_{{ f.name }}" rows="3" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
+    {% else %}
+      <input type="{{ f.type }}" name="d_{{ f.name }}" id="d_{{ f.name }}" value="{{ f.value }}"
+             {% if f.type == 'number' %}step="any" min="0"{% endif %} {% if f.required %}required{% endif %}>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<p class="muted">No additional details required.</p>
+{% endfor %}

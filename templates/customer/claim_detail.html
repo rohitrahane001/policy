@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Claim {{ claim.claim_number }}{% endblock %}
+{% block content %}
+<h2 class="page-title">Claim {{ claim.claim_number }}</h2>
+<p class="page-sub">Filed on {{ claim.created_at|date:"d M Y, h:i A" }} &middot;
+  <span class="badge st-{{ claim.status }}">{{ claim.get_status_display }}</span></p>
+
+{% if claim.status == 'approved' %}
+<ul class="messages"><li class="success"><b>Claim Approved.</b> An amount of <b>{{ claim.approved_amount|inr }}</b> has been sanctioned and will be credited to your registered bank account within 7 working days.
+  {% if claim.adjuster_remarks %}<br>Remarks: {{ claim.adjuster_remarks }}{% endif %}</li></ul>
+{% elif claim.status == 'rejected' %}
+<ul class="messages"><li class="error"><b>Claim Rejected.</b> Reason: {{ claim.adjuster_remarks|default:"Not specified" }}</li></ul>
+{% else %}
+<ul class="messages"><li class="info">Your claim is being reviewed by our Claims Adjuster. Average settlement time is 5-7 working days.</li></ul>
+{% endif %}
+
+<div class="box">
+  <div class="box-title">Claim Progress</div>
+  <table class="grid">
+    <tr><th>Stage</th><th>Status</th><th>Date</th></tr>
+    <tr><td>Claim Registered</td><td class="chk-pass">Done</td><td>{{ claim.created_at|date:"d-m-Y" }}</td></tr>
+    <tr><td>Document Verification &amp; Fraud Screening</td>
+      <td>{% if claim.ai_checked_at %}<span class="chk-pass">Done</span>{% else %}<span class="chk-warn">Pending</span>{% endif %}</td>
+      <td>{{ claim.ai_checked_at|date:"d-m-Y"|default:"-" }}</td></tr>
+    <tr><td>Adjuster Decision</td>
+      <td>{% if claim.is_closed %}<span class="chk-pass">{{ claim.get_status_display }}</span>{% else %}<span class="chk-warn">Pending</span>{% endif %}</td>
+      <td>{{ claim.reviewed_at|date:"d-m-Y"|default:"-" }}</td></tr>
+  </table>
+</div>
+
+<div class="two-col" style="margin-bottom:18px">
+  <div class="box">
+    <div class="box-title">Claim Details</div>
+    <table class="info">
+      <tr><th>Policy No.</th><td>{{ claim.policy.policy_number }}</td></tr>
+      <tr><th>Plan</th><td>{{ claim.policy.plan.name }}</td></tr>
+      <tr><th>Reason</th><td>{{ claim.reason }}</td></tr>
+      <tr><th>Incident Date</th><td>{{ claim.incident_date|date:"d-m-Y" }}</td></tr>
+      <tr><th>Incident Place</th><td>{{ claim.incident_place }}</td></tr>
+      <tr><th>Amount Claimed</th><td>{{ claim.claim_amount|inr }}</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <div class="box-title">Additional Details</div>
+    <table class="info">
+      {% for label, value in claim.details_display %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+      {% empty %}<tr><td class="muted">None</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-title">Description of Incident</div>
+  <div class="box-body"><div class="desc-box">{{ claim.description }}</div></div>
+</div>
+
+<div class="box">
+  <div class="box-title">Documents Submitted</div>
+  {% include "partials/doc_table.html" with documents=claim.documents.all %}
+</div>
+<p><a href="{% url 'customer_dashboard' %}">&laquo; Back to My Account</a></p>
+{% endblock %}
